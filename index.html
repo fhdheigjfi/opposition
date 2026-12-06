@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>反方 · 发言前的对抗训练</title>
+<title>观点批驳所 · 发言前的对抗训练</title>
 <style>
 :root{
   /* ---------- 老报纸 ----------
@@ -237,9 +237,12 @@ textarea{
   padding:14px 16px;min-height:112px;
 }
 textarea::placeholder{color:var(--muted)}
-.examples{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.examples{display:flex;flex-direction:column;gap:12px;margin-top:14px}
 .examples{margin-top:8px}
 .examples.collapsed{display:none}
+.ex-group{display:flex;flex-direction:column;gap:7px}
+.ex-cat{font-size:11.5px;letter-spacing:.14em;color:var(--muted)}
+.ex-chips{display:flex;gap:8px;flex-wrap:wrap}
 .ex-toggle{
   display:inline-flex;align-items:center;gap:6px;margin-top:14px;
   background:transparent;border:none;padding:2px 0;cursor:pointer;
@@ -278,7 +281,6 @@ textarea::placeholder{color:var(--muted)}
   border:1px solid var(--line2);background:var(--paper-lit);color:var(--text);cursor:pointer;
   box-shadow:1.5px 1.5px 0 rgba(120,88,48,.22);
 }
-.counts-note{font-size:11.5px;color:var(--muted)}
 .yourwords{
   position:relative;margin-bottom:22px;padding:15px 18px;
   background:
@@ -971,11 +973,11 @@ footer{
 <div class="wrap">
 <header>
   <div class="brand">
-    <h1>反方</h1>
+    <h1>观点批驳所</h1>
     <span class="tag">发言前先挨打</span>
-    <span class="tag" id="modeBadge">预置语料演示</span>
+    <span class="tag" id="modeBadge" hidden>实时检索知乎语料</span>
   </div>
-  <p class="sub">你准备说出口的观点，别人已经反驳过了。<b>它不判断你对不对，只用一个真实存在的最强反方，把你的论证打穿一次。</b></p>
+  <p class="sub">输入你的观点，让真实存在的最强反方批驳。</p>
 </header>
 
 <section class="step on" id="s1">
@@ -986,10 +988,10 @@ footer{
       <span class="count" id="count" aria-live="polite">0 / 500</span>
     </div>
   </div>
-  <button class="ex-toggle" id="exToggle" type="button" aria-expanded="true" aria-controls="examples">
+  <button class="ex-toggle" id="exToggle" type="button" aria-expanded="false" aria-controls="examples">
     <span class="ex-arrow" aria-hidden="true">&#9662;</span><span class="ex-label">示例观点</span>
   </button>
-  <div class="examples" id="examples" role="group" aria-label="示例观点"></div>
+  <div class="examples collapsed" id="examples" role="group" aria-label="示例观点"></div>
   <div class="modes" id="modes" role="group" aria-label="生成模式">
     <button class="mode on" data-mode="fast" type="button" aria-pressed="true">快速模式</button>
     <button class="mode" data-mode="deep" type="button" aria-pressed="false">深度模式</button>
@@ -999,7 +1001,6 @@ footer{
     <!-- 快速模式不出深挖：这一组整行隐藏，只灰掉下拉会留下「挑 3 条往死里打」几个字，
          用户以为深挖还在。renderModes() 里按 state.mode 切 display。 -->
     <label id="deepCnt">挑 <select id="nDeep"><option>2</option><option selected>3</option></select> 条往死里打</label>
-    <span class="counts-note">只能少，不能多——凑不满就不凑</span>
   </div>
   <div class="actions">
     <button class="btn" id="go" type="button">开始对抗</button>
@@ -1016,7 +1017,7 @@ footer{
 <div id="app" role="region" aria-label="对抗结果"></div>
 
 <footer>
-  <span>知乎黑客松 S3 · 湾区共创季 ｜ 社区 × 知识发现</span>
+  <span>知乎黑客松 S3 · 湾区共创季 ｜ AI × 知识与探索</span>
 </footer>
 </div>
 <script>

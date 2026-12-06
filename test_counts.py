@@ -92,9 +92,16 @@ def run_case(name, mode, n_dirs, n_deep, expect_error=False, **kw):
         print(f"[FAIL] {name:<24} 意外报错：{err}")
         return False
     a = r["audit"]
-    ok = (a["produced"]["directions"] <= a["requested"]["directions"]
-          and a["produced"]["attacks"] <= a["requested"]["attacks"]
-          and a["produced"]["attacks"] >= 1)
+    if mode == "fast":
+        # 快速模式不出深挖：requested.attacks 本来就是 0。
+        # 原来这里统一要求「至少 1 条深挖」，是快速模式还出深挖那个年代的断言，
+        # 和现在的设计矛盾——它会让这条用例永远红着，掩盖真正的回归。
+        ok = (a["produced"]["directions"] <= a["requested"]["directions"]
+              and a["produced"]["attacks"] == 0)
+    else:
+        ok = (a["produced"]["directions"] <= a["requested"]["directions"]
+              and a["produced"]["attacks"] <= a["requested"]["attacks"]
+              and a["produced"]["attacks"] >= 1)
     print(f"[{'PASS' if ok else 'FAIL'}] {name:<24} 请求 {a['requested']} → 实得 {a['produced']} "
           f"| dropped={a['dropped']}")
     return ok

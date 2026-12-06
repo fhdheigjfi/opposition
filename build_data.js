@@ -24,15 +24,17 @@ const KEEP = ['claim', 'nodes', 'weakPoint', 'directions', 'attacks', 'rewrite',
 
 const cases = ORDER.map(key => {
   const d = JSON.parse(fs.readFileSync(`demo_runs/${key}.json`, 'utf-8'));
-  const o = { id: META[key].id, chip: META[key].chip, input: d._input };
+  // cat 是示例分组（社会议题 / 生活判断 / 工作场景 / 轻松一下），前端按它分小标题；
+  // 没填就留空串，renderExamples 会归到「其他」，不会因为漏填而崩。
+  const o = { id: META[key].id, chip: META[key].chip, cat: META[key].cat || '', input: d._input };
   KEEP.forEach(k => { if (d[k] !== undefined) o[k] = d[k]; });
   return o;
 });
 
 const header = `/* ============================================================
-   反方 · 演示案例库
+   观点批驳所 · 演示案例库
 
-   四个案例全部是**当前 prompt 的真实线上产出**（demo_runs/*.json），
+   八个案例全部是**当前 prompt 的真实线上产出**（demo_runs/*.json），
    字段结构与 /api/redteam 的返回完全一致，所以演示和实时跑出来是同一套渲染路径。
 
    以前的 data.js 是三代 schema 叠在一起的手写数据：

@@ -185,7 +185,7 @@ t('改写区有 id（供跳转）', /rw\.id = 'rewriteSec'/.test(src), true);
 t('有原话对照结构', /rw-compare/.test(src), true);
 t('有「用这一版再打一次」', /用这一版再打一次/.test(src), true);
 t('无改写时复制按钮 disabled', /\$\{plain \? '' : 'disabled'\}/.test(src), true);
-t('回填会把改写填进输入框', src.includes("$('#input').value = plain"), true);
+t('回填会把改写填进输入框', /ta\.value = plain/.test(src), true);
 t('回填会重置 verdict', /state\.verdicts = \{\}/.test(src), true);
 
 console.log('\n—— 7. 打歪了按钮在卡片里 ——');
@@ -285,6 +285,8 @@ console.log('\n—— 15. 页脚只留参赛标识 ——');
 // 回归：页脚原来写死「反方内容为预置真实语料」，后端接通时抬头角标变成「实时检索知乎语料」，
 // 同一页自相矛盾。上面那段免责声明已经把该说的都说了。
 t('页脚保留黑客松标识', html.includes('知乎黑客松 S3 · 湾区共创季'), true);
+t('页脚赛道名是「AI × 知识与探索」', html.includes('AI × 知识与探索'), true);
+t('页脚不再用旧赛道名「社区 × 知识发现」', html.includes('社区 × 知识发现'), false);
 t('页脚不再说「预置真实语料」', html.includes('反方内容为预置真实语料'), false);
 t('页脚只剩一行', (html.match(/<footer>[\s\S]*?<\/footer>/) || [''])[0].split('<span').length - 1, 1);
 
@@ -298,6 +300,69 @@ t('没原因时也有话说（不留空白）', src.includes('抱歉，这次给
 t('旧文案已清掉', src.includes('硬改会变成替你换一个观点'), false);
 t('服务端空改写的理由不再和前缀重复',
   fs.existsSync('server.py') ? /这次没有产出改写/.test(fs.readFileSync('server.py', 'utf-8')) : false, false);
+
+console.log('\n—— 17. 示例按分类分组 ——');
+// 回归：示例原来是一排平铺的 chip，8 个混在一起看不出轻重缓急。
+// 现在按 meta.json 里的 cat 分四组；分组只是在外面包一层 div，
+// chip 的选中/取消仍然走 document 级 querySelectorAll('.chip')，不受影响。
+const meta = JSON.parse(fs.readFileSync('demo_runs/meta.json', 'utf-8'));
+t('meta.json 每条都有 cat', Object.values(meta).every(m => typeof m.cat === 'string' && m.cat), true);
+t('data.js 每条都有 cat', CASES.every(c => typeof c.cat === 'string' && c.cat), true);
+t('四个分类都有案例',
+  ['社会议题', '生活判断', '工作场景', '轻松一下'].every(k => CASES.some(c => c.cat === k)), true);
+examples_.children = []; examples_._html = '';
+sandbox.renderExamples();
+t('渲染出 4 个分组', examples_.children.length, 4);
+t('每组 = 小标题 + chip 行',
+  examples_.children.every(g => g.children.length === 2
+    && g.children[0].className === 'ex-cat' && g.children[1].className === 'ex-chips'), true);
+t('分组顺序固定',
+  examples_.children.map(g => g.children[0].textContent),
+  ['社会议题', '生活判断', '工作场景', '轻松一下']);
+t('chip 总数没变',
+  examples_.children.reduce((n, g) => n + g.children[1].children.length, 0), CASES.length);
+t('chip 文案用 textContent 写入（不当 HTML 解析）', /b\.textContent = c\.chip/.test(src), true);
+t('分组不破坏 chip 选中逻辑', /document\.querySelectorAll\('\.chip'\)/.test(src), true);
+t('漏填 cat 归「其他」', src.includes("c.cat || '其他'"), true);
+t('老数据（一条 cat 都没有）退回扁平排列', /const hasCat = CASES\.some\(c => c\.cat\)/.test(src), true);
+t('示例默认收起', /id="exToggle"[^>]*aria-expanded="false"/.test(html), true);
+t('示例容器默认带 collapsed', /class="examples collapsed" id="examples"/.test(html), true);
+t('点标题栏仍能展开', /box\.classList\.toggle\('collapsed', open\)/.test(src), true);
+
+console.log('\n—— 18. 字数计数：空框不显示 + 回输入页要同步 ——');
+// 回归：resetToInput() 清空输入框时以前不调 syncCount()，计数停在上一个观点的字数上——
+// 空框显示「19 / 500」就是这么来的（19 是上一轮那个观点的长度）。
+// 另外 loadCaseInput() 会放宽 maxLength，收回输入页时也要收回来。
+input_.value = ''; input_.maxLength = 500;
+sandbox.syncCount();
+t('空框时计数隐藏', count_.hidden, true);
+input_.value = '大学应该取消早八';
+sandbox.syncCount();
+t('有输入时计数显示', count_.hidden, false);
+t('计数文本正确', count_.textContent, '8 / 500');
+input_.maxLength = 800;          // 模拟载入过超长示例
+sandbox.resetToInput();
+t('回输入页后输入框清空', input_.value, '');
+t('回输入页后上限收回 500', input_.maxLength, 500);
+t('回输入页后计数同步（隐藏）', count_.hidden, true);
+t('回填改写版时也放宽上限', /ta\.maxLength = Math\.max\(BASE_MAX, plain\.length\)/.test(src), true);
+
+console.log('\n—— 19. 品牌名与文案 ——');
+t('标题是观点批驳所', /<title>观点批驳所 · 发言前的对抗训练<\/title>/.test(html), true);
+t('h1 是观点批驳所', /<h1>观点批驳所<\/h1>/.test(html), true);
+t('副标题换成新句', html.includes('输入你的观点，让真实存在的最强反方批驳。'), true);
+t('副标题里没有旧句', /<p class="sub">[\s\S]{0,200}它不判断你对不对/.test(html), false);
+t('角色词「最强反方」没被误改', html.includes('最强反方'), true);
+t('角标初始就是隐藏的（不闪一下错的）', /id="modeBadge"[^>]*hidden/.test(html), true);
+t('角标只在连上后端时显示', /badge\.hidden = !state\.live/.test(src), true);
+t('角标文案固定为实时检索', /badge\.textContent = '实时检索知乎语料'/.test(src), true);
+t('角标不再有「演示」字样', /预置语料演示/.test(src + html), false);
+t('「凑不满就不凑」已删', html.includes('凑不满就不凑'), false);
+t('切模式不再往 hint 里写解释', /const hint = \$\('#hint'\);\s*if \(hint\) hint\.textContent = state\.mode/.test(src), false);
+t('模式提示那句已删', src.includes('方向之外再挑几条往死里打'), false);
+t('离线说明不再说「已人工校对」', src.includes('已人工校对'), false);
+t('离线说明不再说「从上面的示例里选一个」', src.includes('从上面的示例里选一个'), false);
+t('离线说明改成「离线兜底」', src.includes('离线兜底'), true);
 
 console.log(`\n总结：${pass} 通过，${fail} 失败`);
 process.exit(fail ? 1 : 0);

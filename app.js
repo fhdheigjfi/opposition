@@ -1,5 +1,5 @@
 /* ============================================================
-   反方 · 交互逻辑
+   观点批驳所 · 交互逻辑
    ============================================================ */
 
 const $ = s => document.querySelector(s);
@@ -22,19 +22,30 @@ async function probeBackend(){
   }catch(_){ /* 单文件直接打开时必然失败，静默回落 */ }
   const badge = $('#modeBadge');
   if (badge){
-    badge.textContent = state.live ? '实时检索知乎语料' : '预置语料演示';
-    badge.className = state.live ? 'tag live' : 'tag';
+    // 只在连上后端时亮这个角标：它是「真的在检索知乎」的证明，是卖点。
+    // 离线时不显示：原来这里会写一句带「演示」字样的说明，对用户没有信息量，
+    // 只会让人以为是残次品。
+    badge.textContent = '实时检索知乎语料';
+    badge.className = 'tag live';
+    badge.hidden = !state.live;
   }
 }
 
 /* ---------- 示例 chips ---------- */
 // 字数计数统一走这里：上限会随「长文段示例」变，不能把 500 写死在三处。
+const BASE_MAX = 500;   // 输入框默认上限；长文段示例载入时临时放宽，回输入页时收回
+
 function syncCount(){
   const ta = $('#input'), cnt = $('#count');
   if (!ta || !cnt) return;
-  const n = ta.value.length, max = ta.maxLength || 500;
+  const n = ta.value.length, max = ta.maxLength || BASE_MAX;
   cnt.textContent = n + ' / ' + max;
   cnt.className = 'count' + (n > max - 50 ? ' count-warn' : '');
+  // 空框不显示计数。两条原因：
+  //  1) 「0 / 500」摆在那里像已经输入过，会误导；
+  //  2) resetToInput() 清空输入框时以前不同步，计数会停在上一个观点的字数上——
+  //     「空框却显示 19 / 500」就是这么来的（19 是上一轮那个观点的长度）。
+  cnt.hidden = (n === 0);
 }
 
 // 长文段示例会超过输入框默认的 500 字上限：载入时按需放宽，
@@ -43,15 +54,20 @@ function loadCaseInput(c){
   const ta = $('#input');
   if (!ta) return;
   ta.value = c.input;
-  ta.maxLength = Math.max(500, c.input.length);
+  ta.maxLength = Math.max(BASE_MAX, c.input.length);
   syncCount();
 }
+
+// 分组顺序写死在这里：新增分类往数组里加，没列到的按首次出现顺序排在后面，
+// 漏填 cat 的归「其他」——少一个字段不该让整块示例渲染不出来。
+const CAT_ORDER = ['社会议题', '生活判断', '工作场景', '轻松一下'];
 
 function renderExamples(){
   const box = $('#examples');
   box.innerHTML = '';
-  CASES.forEach(c => {
-    const b = el('button', 'chip', c.chip);
+  const mkChip = (c) => {
+    const b = el('button', 'chip');
+    b.textContent = c.chip;          // 用 textContent：chip 文案来自 meta.json，不当 HTML 解析
     b.type = 'button';
     b.setAttribute('aria-pressed', 'false');
     b.dataset.id = c.id;
@@ -66,8 +82,35 @@ function renderExamples(){
       state.case = c;
       $('#hint').textContent = '已载入示例 · 可直接开始';
     };
-    box.appendChild(b);
-  });
+    return b;
+  };
+
+  // data.js 里一条 cat 都没有（老数据）就退回扁平排列，不凭空多出一个小标题。
+  const hasCat = CASES.some(c => c.cat);
+  if (!hasCat){
+    const row = el('div', 'ex-chips');
+    CASES.forEach(c => row.appendChild(mkChip(c)));
+    box.appendChild(row);
+  } else {
+    const groups = new Map();
+    CASES.forEach(c => {
+      const cat = c.cat || '其他';
+      if (!groups.has(cat)) groups.set(cat, []);
+      groups.get(cat).push(c);
+    });
+    const cats = CAT_ORDER.filter(k => groups.has(k))
+      .concat([...groups.keys()].filter(k => CAT_ORDER.indexOf(k) < 0));
+    cats.forEach(cat => {
+      const g = el('div', 'ex-group');
+      const h = el('div', 'ex-cat');
+      h.textContent = cat;
+      const row = el('div', 'ex-chips');
+      groups.get(cat).forEach(c => row.appendChild(mkChip(c)));
+      g.appendChild(h);
+      g.appendChild(row);
+      box.appendChild(g);
+    });
+  }
 
   // 示例多了之后要能收起来：点标题栏的箭头折叠/展开。
   const tg = $('#exToggle');
@@ -321,7 +364,12 @@ function resetToInput(){
   clearPens();                 // 上一轮的笔迹任务别带到新页面上
   $('#app').innerHTML = '';
   $('#s1').style.display = '';
-  $('#input').value = '';
+  const ta = $('#input');
+  if (ta){
+    ta.value = '';
+    ta.maxLength = BASE_MAX;   // 长文段示例放宽过上限，回到输入页要收回来，否则计数一直显示 x / 800
+  }
+  syncCount();
   $('#hint').textContent = '选一个示例，或自己写';
   document.querySelectorAll('.chip').forEach(x=>x.classList.remove('sel'));
   state.case = null;
@@ -447,11 +495,12 @@ function renderStructure(c){
       <div style="margin-top:26px;padding:22px;border:1px solid var(--line);border-radius:14px;background:var(--surface)">
         <div style="font-size:13px;letter-spacing:.12em;color:var(--muted);margin-bottom:10px">自由输入模式</div>
         <p style="font-size:14.5px;color:var(--text2);line-height:1.8">
-          这是一个<b style="color:var(--text)">预置语料原型</b>：结构拆解用的是规则（只把你原话按标点切段），攻击方向来自上面这些已人工校对过的真实案例。
+          这一屏是<b style="color:var(--text)">离线兜底</b>：结构拆解用的是规则（只把你原话按标点切段），
+          没有调用模型，也没有检索知乎，所以给不出反驳。
           完整版会调用<b style="color:var(--text)">知乎数据开放平台</b>，为任意观点实时检索真实反对意见并溯源。
         </p>
         <p style="font-size:13.5px;color:var(--muted);margin-top:12px">
-          想看到完整效果，请从上面的示例里选一个；想打自己的观点，需要连上后端。
+          想看完整效果：点上面的「换个观点重来」回到输入页，选一个示例——那几条是真实检索加模型生成的产出，每条反驳都能点开核对原文。
         </p>
       </div>`;
     app.appendChild(note);
@@ -684,7 +733,11 @@ function attachResult(c){
   if (rerun) rerun.onclick = () => {
     $('#app').innerHTML = '';
     $('#s1').style.display = '';
-    $('#input').value = plain;
+    const ta = $('#input');
+    if (ta){
+      ta.value = plain;
+      ta.maxLength = Math.max(BASE_MAX, plain.length);   // 改写版可能比默认上限长，不放宽会改不动
+    }
     syncCount();
     state.case = null;
     state.verdicts = {};
@@ -992,10 +1045,9 @@ function renderModes(){
       });
       b.classList.add('on');
       b.setAttribute('aria-pressed', 'true');
-      const hint = $('#hint');
-      if (hint) hint.textContent = state.mode === 'deep'
-        ? '深度模式 · 更狠，方向之外再挑几条往死里打'
-        : '快速模式 · 只给方向和强化版，不出深挖';
+      // 切模式不再改 #hint：原来这里会写两句解释两种模式差别的提示，是废话，
+      // 而且会把「已载入示例」这类真正有用的状态提示冲掉。
+      // #hint 是 aria-live="polite"，少说话对读屏用户也更安静。
       syncDeepCount();
     };
   });
