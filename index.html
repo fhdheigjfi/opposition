@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>反方 · 发言前的对抗训练</title>
+<style>
+:root{
+  /* ---------- 老报纸 ----------
+     纸是放了几十年的新闻纸：浅黄打底，纤维泛灰，边缘被日照氧化成褐色。
+     所有颜色都从这几档推出来，别再往里加孤立色值。 */
+  --paper-lit:#f7f0dc;      /* 受光处，最浅 */
+  --paper-base:#efe4c8;     /* 纸面主色 */
+  --paper-shade:#e2d2ad;    /* 折痕、压暗处 */
+  --oxid:#c9a46b;           /* 氧化带：晒久了的黄褐 */
+  --oxid-deep:#a67c45;      /* 氧化最重处，靠边缘 */
+  --foxing:rgba(150,104,52,.13);  /* 霉斑/水渍 */
+
+  --bg:var(--paper-base);
+  --surface:#f4ebd4;        /* 卡片：比纸面亮一点，像另附的一张纸 */
+  --surface2:#eadfc0;
+  --line:#cdb88d;           /* 分栏线：报纸的细黑线褪成浅褐 */
+  --line2:#b99f6f;
+  --text:#2a241c;           /* 油墨黑，略偏暖，不用纯黑 */
+  --text2:#564a3a;
+  --muted:#6b5d49;          /* 5.05:1，#8a7a62 只有 3.29 不够读 */
+  --attack:#b4231b;         /* 报纸红：比屏幕红沉，像套印的那版红 */
+  --attack-dim:#d9a9a2;
+  --you:#25556e;            /* 青墨：比纯蓝更沉，压在暖黄纸上不跳 */
+  --you-dim:#a3bcc4;
+  --ok:#2f6b46;
+  --warn:#9a6a1b;
+  --r:3px;                  /* 报纸不圆角，只留一点避免刀切感 */
+
+  --ink:#b4231b;            /* 朱批红 */
+  --ink-deep:#8d1a13;
+  --ink-read:#a81d15;       /* 浅底上的朱字要往深走才压得住 */
+
+  /* 报头和大标题用衬线：报纸的脸就是衬线字 */
+  --serif:"Source Han Serif SC","Noto Serif SC","Songti SC","STSong","SimSun",
+          "Times New Roman",serif;
+  /* 楷体后面跟黑体不跟 serif：没装楷体时 serif 会落到宋体，深底浅底都最糊 */
+  --kai:"Xingkai SC","STXingkai","Xingkai TC","KaiTi","楷体","STKaiti","Kaiti SC",
+        "Source Han Serif SC","Noto Serif SC","Songti SC","SimSun",serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+/* 键盘焦点必须看得见——很多界面把 outline 去掉了，键盘用户就瞎了 */
+:focus-visible{outline:2px solid var(--you);outline-offset:2px;border-radius:4px}
+/* 滚动条也是版面的一部分：默认浅灰滑轨在旧纸上像贴了块塑料 */
+html{scrollbar-color:#c2a678 #e8dbba;scrollbar-width:thin}
+::-webkit-scrollbar{width:11px;height:11px}
+::-webkit-scrollbar-track{background:#e8dbba}
+::-webkit-scrollbar-thumb{
+  background:linear-gradient(180deg,#c9ab7d,#b08f5f);
+  border:2px solid #e8dbba;border-radius:6px;
+}
+::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,#b89a6c,#9c7d4f)}
+html{-webkit-font-smoothing:antialiased}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  font-size:15px;
+  line-height:1.7;
+  min-height:100vh;
+}
+body{background:var(--paper-base)}
+/* ---------- 纸张本体：全部用 CSS 渐变现画，不引图片 ----------
+   层数要克制：全屏 fixed 层每多一层渐变，滚动时都多一次合成开销。
+   氧化不能用一个大椭圆做暗角——半径一旦大于视口，暗部整个落在屏幕外，
+   实测边缘只比中心深 9 个色阶，等于没做。改成四条边各自向内渗透。 */
+body::before{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:
+    /* 霉斑水渍 */
+    radial-gradient(120px 90px at 12% 18%, var(--foxing), transparent 72%),
+    radial-gradient(140px 100px at 79% 66%, rgba(150,104,52,.075), transparent 74%),
+    /* 纸张纤维：两组极淡斜纹交叉 */
+    repeating-linear-gradient(64deg, rgba(120,88,48,.045) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(-23deg, rgba(120,88,48,.030) 0 1px, transparent 1px 6px),
+    /* 顶光：光从上方进纸 */
+    linear-gradient(180deg, rgba(255,252,240,.32), transparent 16%),
+    /* 沿边的不规则深渍：氧化不是均匀刷上去的，总有些地方受潮更重 */
+    radial-gradient(150px 70px at -2% 26%, rgba(120,80,36,.20), transparent 74%),
+    radial-gradient(130px 60px at 101% 62%, rgba(120,80,36,.18), transparent 74%),
+    /* 日照氧化：一条边一条边地渗进去，两段 stop 拉开过渡，不留硬边 */
+    linear-gradient(to right,  rgba(124,84,40,.34) 0, rgba(160,118,64,.15) 3.5%, transparent 15%),
+    linear-gradient(to left,   rgba(124,84,40,.34) 0, rgba(160,118,64,.15) 3.5%, transparent 15%),
+    linear-gradient(to bottom, rgba(124,84,40,.30) 0, rgba(160,118,64,.13) 3%,   transparent 13%),
+    linear-gradient(to top,    rgba(124,84,40,.36) 0, rgba(160,118,64,.16) 3.5%, transparent 16%),
+    /* 中心受光 */
+    radial-gradient(120% 95% at 50% 40%, var(--paper-lit), transparent 62%),
+    var(--paper-base);
+}
+/* 第二层：横向轻微色带，模仿卷放时压出的痕 */
+body::after{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:repeating-linear-gradient(0deg,
+    transparent 0 118px, rgba(150,110,60,.030) 118px 119px, transparent 119px 240px);
+  mix-blend-mode:multiply;
+}
+.wrap{position:relative;z-index:1;max-width:920px;margin:0 auto;padding:0 24px 120px}
+
+/* ---------- header ---------- */
+header{padding:38px 0 24px;border-bottom:3px double var(--text)}
+.brand{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.brand h1{
+  font-family:var(--serif);
+  font-size:40px;font-weight:900;letter-spacing:.16em;line-height:1.1;
+}
+.brand .tag{
+  font-size:12px;color:var(--attack);border:1px solid var(--attack);
+  padding:3px 11px;border-radius:var(--r);letter-spacing:.06em;
+  background:rgba(180,35,27,.06);
+  box-shadow:2px 2px 0 rgba(180,35,27,.24);
+}
+.brand .tag#modeBadge{color:var(--text2);border-color:var(--line2);background:transparent;box-shadow:none}
+.brand .tag#modeBadge.live{color:var(--ok);border-color:var(--ok);background:rgba(47,107,70,.07)}
+.sub{margin-top:12px;color:var(--text2);font-size:14.5px;max-width:640px;font-family:var(--serif)}
+.sub b{color:var(--text);font-weight:600}
+
+/* ---------- 产品说明：右上角点开 ---------- */
+.about{position:fixed;top:18px;right:20px;z-index:40}
+.about-btn{
+  display:inline-flex;align-items:center;gap:7px;
+  font-family:var(--serif);font-size:12.5px;font-weight:700;color:var(--text2);
+  background:linear-gradient(180deg,var(--paper-lit),var(--surface2));
+  border:1px solid var(--line2);border-radius:var(--r);
+  padding:7px 14px;cursor:pointer;transition:.14s;
+  box-shadow:
+    0 2px 0 rgba(120,88,48,.20) inset,
+    3px 3px 0 rgba(120,88,48,.34),
+    4px 5px 10px -5px rgba(80,58,28,.42);
+}
+.about-btn:hover{color:var(--text);border-color:var(--oxid-deep);transform:translate(-.5px,-.5px)}
+.about-btn:active{transform:translate(1px,1px);box-shadow:0 2px 0 rgba(120,88,48,.18) inset}
+.about-btn[aria-expanded="true"]{
+  color:var(--attack);border-color:var(--attack);
+  background:linear-gradient(180deg,#fdf3e4,rgba(180,35,27,.10));
+  box-shadow:0 2px 0 rgba(180,35,27,.18) inset,3px 3px 0 rgba(180,35,27,.32);
+}
+.about-btn .dot{width:6px;height:6px;border-radius:50%;background:var(--attack);flex:none}
+.about-panel{
+  position:absolute;top:calc(100% + 10px);right:0;
+  width:min(440px,calc(100vw - 32px));max-height:min(78vh,660px);overflow-y:auto;
+  background:
+    repeating-linear-gradient(71deg, rgba(120,88,48,.020) 0 1px, transparent 1px 5px),
+    linear-gradient(168deg,#fdf8ea,var(--surface) 60%,var(--paper-shade));
+  border:1px solid var(--line2);border-radius:var(--r);
+  padding:22px 24px 20px;
+  box-shadow:
+    0 1px 0 rgba(255,255,255,.6) inset,
+    3px 4px 0 rgba(120,88,48,.18),
+    6px 12px 32px -12px rgba(80,58,28,.60);
+}
+.about-panel[hidden]{display:none}
+.about-panel h2{font-size:19px;font-weight:900;letter-spacing:.1em;font-family:var(--serif)}
+.about-lead{margin-top:8px;font-size:13.5px;line-height:1.75;color:var(--text2);font-family:var(--serif)}
+.about-lead b{color:var(--text);font-weight:600}
+.about-sec{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+.about-sec h3{font-size:11.5px;letter-spacing:.14em;color:var(--muted);font-weight:700;margin-bottom:9px;font-family:var(--serif)}
+.about-sec p{font-size:13.5px;line-height:1.75;color:var(--text2)}
+.about-pts{list-style:none;display:grid;gap:7px;margin-top:9px}
+.about-pts li{position:relative;padding-left:16px;font-size:13.5px;line-height:1.7;color:var(--text2)}
+.about-pts li::before{
+  content:'';position:absolute;left:3px;top:.72em;
+  width:5px;height:5px;border-radius:0;background:var(--attack);
+}
+.about-pts b{color:var(--text);font-weight:600}
+.about-trust{list-style:none;display:grid;gap:13px}
+.about-trust li{display:grid;grid-template-columns:22px 1fr;gap:10px}
+.about-trust .n{
+  width:22px;height:22px;border-radius:0;border:1px solid var(--attack);
+  display:grid;place-items:center;font-size:11px;color:var(--attack);
+  letter-spacing:0;margin-top:1px;background:var(--paper-lit);
+  font-family:var(--serif);font-weight:700;
+}
+.about-trust h4{font-size:13.5px;font-weight:700;color:var(--text);line-height:1.6;font-family:var(--serif)}
+.about-trust p{font-size:13px;line-height:1.7;color:var(--text2);margin-top:3px}
+.about-free{
+  margin-top:18px;padding:14px 16px;border-radius:var(--r);
+  background:rgba(180,35,27,.07);border:1px solid var(--attack);
+  border-left:4px solid var(--attack);
+}
+.about-free h3{color:var(--attack);letter-spacing:.12em}
+.about-free p{color:var(--text2)}
+.about-free b{color:var(--text);font-weight:600}
+.about-cta{
+  display:block;width:100%;margin-top:16px;
+  font-family:var(--serif);font-size:14px;font-weight:700;letter-spacing:.06em;
+  color:#fdf6e6;background:linear-gradient(180deg,#cc2f24,#ab1d16);
+  border:1px solid var(--ink-deep);border-radius:var(--r);
+  padding:11px 16px;cursor:pointer;transition:.14s;
+  text-shadow:0 1px 0 rgba(0,0,0,.18);
+  box-shadow:
+    0 3px 0 rgba(110,20,14,.55) inset,
+    0 -1px 0 rgba(255,255,255,.18) inset,
+    3px 3px 0 rgba(141,26,19,.42);
+}
+.about-cta:hover{background:linear-gradient(180deg,#d63628,#b82018);transform:translate(-1px,-1px)}
+.about-cta:active{transform:translate(1.5px,1.5px);box-shadow:0 3px 0 rgba(110,20,14,.5) inset}
+
+/* ---------- step ---------- */
+.step{margin-top:36px;opacity:0;transform:translateY(14px);transition:opacity .5s,transform .5s}
+.step.on{opacity:1;transform:none}
+.step-label{
+  display:flex;align-items:center;gap:10px;
+  font-size:12px;letter-spacing:.14em;color:var(--text2);
+  text-transform:uppercase;margin-bottom:14px;
+  font-family:var(--serif);font-weight:700;
+}
+.step-label .n{
+  width:20px;height:20px;border-radius:0;border:1px solid var(--text2);
+  display:grid;place-items:center;font-size:11px;color:var(--text);letter-spacing:0;
+  background:var(--paper-lit);
+}
+
+/* ---------- input ---------- */
+/* 输入区要读成"另夹进来的一张白纸"：比纸面更白、四边完整边框、内部一道凹槽。
+   和底色同色会让整块失去边界，页面重心就塌了。 */
+.editor{
+  background:
+    repeating-linear-gradient(0deg, transparent 0 27px, rgba(120,88,48,.075) 27px 28px),
+    linear-gradient(180deg, #fffaf0, #f8f0dc 70%, #f2e8d0);
+  border:1px solid var(--oxid);border-radius:var(--r);
+  padding:4px;transition:border-color .2s;
+  clip-path:polygon(0 0, calc(100% - 22px) 0, 100% 22px, 100% 100%, 0 100%);
+  box-shadow:
+    0 3px 6px -2px rgba(120,88,48,.40) inset,
+    3px 4px 0 rgba(120,88,48,.18),
+    4px 7px 18px -9px rgba(90,66,34,.48);
+}
+.editor:focus-within{border-color:var(--oxid-deep)}
+textarea{
+  width:100%;background:transparent;border:none;outline:none;resize:none;
+  color:var(--text);font-family:var(--serif);font-size:16.5px;line-height:28px;
+  padding:14px 16px;min-height:112px;
+}
+textarea::placeholder{color:var(--muted)}
+.examples{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.examples{margin-top:8px}
+.examples.collapsed{display:none}
+.ex-toggle{
+  display:inline-flex;align-items:center;gap:6px;margin-top:14px;
+  background:transparent;border:none;padding:2px 0;cursor:pointer;
+  font-family:inherit;font-size:12.5px;color:var(--muted);transition:.15s;
+}
+.ex-toggle:hover{color:var(--text)}
+.ex-arrow{display:inline-block;font-size:11px;line-height:1;transition:transform .18s}
+.ex-toggle[aria-expanded="false"] .ex-arrow{transform:rotate(-90deg)}
+.modes{display:flex;gap:8px;margin-top:16px}
+/* 铅字厚度：浅色纸上白色内高光看不见，只能靠"下缘暗线压出侧面 + 实色硬偏移" */
+.mode{
+  font-family:var(--serif);font-size:13px;font-weight:700;
+  padding:8px 16px;border-radius:var(--r);cursor:pointer;
+  border:1px solid var(--line2);
+  background:linear-gradient(180deg,var(--paper-lit),var(--surface2));
+  color:var(--text2);transition:.14s;display:flex;align-items:center;gap:8px;
+  box-shadow:
+    0 2px 0 rgba(120,88,48,.22) inset,
+    3px 3px 0 rgba(120,88,48,.40),
+    4px 5px 10px -5px rgba(80,58,28,.45);
+}
+.mode:active{transform:translate(1px,1px);box-shadow:0 2px 0 rgba(120,88,48,.18) inset}
+.mode:hover{border-color:var(--oxid-deep);color:var(--text);transform:translate(-.5px,-.5px)}
+.mode.on{
+  border-color:var(--attack);color:var(--attack);
+  background:linear-gradient(180deg,#fdf3e4,rgba(180,35,27,.10));
+  box-shadow:
+    0 2px 0 rgba(180,35,27,.20) inset,
+    3px 3px 0 rgba(180,35,27,.34),
+    4px 5px 10px -5px rgba(141,26,19,.40);
+}
+.counts{display:flex;align-items:center;gap:16px;margin-top:12px;font-size:12.5px;color:var(--text2);flex-wrap:wrap}
+.counts label{display:flex;align-items:center;gap:6px}
+.counts select{
+  font-family:var(--serif);font-size:13px;padding:4px 8px;border-radius:var(--r);
+  border:1px solid var(--line2);background:var(--paper-lit);color:var(--text);cursor:pointer;
+  box-shadow:1.5px 1.5px 0 rgba(120,88,48,.22);
+}
+.counts-note{font-size:11.5px;color:var(--muted)}
+.yourwords{
+  position:relative;margin-bottom:22px;padding:15px 18px;
+  background:
+    repeating-linear-gradient(0deg, transparent 0 25px, rgba(29,79,122,.08) 25px 26px),
+    linear-gradient(180deg,#fbf6e8,#f2ead6);
+  border:1px solid var(--line);border-left:3px solid var(--you);
+  clip-path:polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 0 100%);
+  box-shadow:
+    0 1px 0 rgba(255,255,255,.6) inset,
+    2px 3px 0 rgba(120,88,48,.14),
+    3px 5px 14px -9px rgba(90,66,34,.40);
+}
+.yourwords > span{font-size:11px;letter-spacing:.12em;color:var(--muted);display:block;margin-bottom:7px}
+.yw-text{font-size:15.5px;line-height:26px;color:var(--text);white-space:pre-wrap;font-family:var(--serif)}
+.disclaimer{
+  margin-top:18px;padding:12px 14px;border:1px solid var(--line);border-radius:var(--r);
+  font-size:12px;line-height:1.75;color:var(--text2);background:rgba(255,250,236,.55);
+}
+.disclaimer b{color:var(--text);font-weight:700}
+.audit{
+  margin-top:10px;padding:10px 13px;border-left:3px solid var(--warn);border-radius:0;
+  font-size:12.5px;line-height:1.75;color:var(--text);background:rgba(154,106,27,.055);
+}
+.audit b{color:#7d5410;font-weight:700}
+.shortnote{
+  margin-top:10px;padding:10px 13px;border-radius:var(--r);
+  font-size:12.5px;line-height:1.75;color:var(--text2);
+  border:1px solid var(--line);background:rgba(255,250,236,.55);
+}
+.shortnote b{color:var(--text);font-weight:600}
+.warnbar{
+  margin-bottom:14px;padding:12px 14px;border-radius:var(--r);
+  font-size:12.5px;line-height:1.75;color:var(--text);
+  border:1px solid var(--attack);border-left:4px solid var(--attack);
+  background:rgba(180,35,27,.07);
+}
+.warnbar b{color:var(--attack);font-weight:600}
+.emptynote{
+  margin-top:12px;padding:16px 18px;border-radius:var(--r);
+  font-size:13px;line-height:1.8;color:var(--text2);
+  border:1px dashed var(--line2);background:rgba(255,250,236,.45);
+  font-family:var(--serif);
+}
+.failbox{
+  margin-top:24px;padding:22px 24px;border-radius:var(--r);
+  border:1px solid var(--attack);background:rgba(180,35,27,.06);
+}
+.failtitle{font-size:19px;font-weight:700;color:var(--text);margin-bottom:10px;font-family:var(--serif)}
+.failmsg{font-size:13.5px;line-height:1.8;color:var(--attack);word-break:break-word}
+.failnote{margin-top:10px;font-size:12.5px;line-height:1.8;color:var(--text2)}
+.failbtn{
+  margin-top:16px;padding:10px 20px;border-radius:var(--r);cursor:pointer;
+  border:1px solid var(--attack);background:linear-gradient(180deg,#fdf3e4,rgba(180,35,27,.12));
+  color:var(--attack);font-size:13.5px;font-family:var(--serif);font-weight:700;
+  box-shadow:0 2px 0 rgba(180,35,27,.18) inset,3px 3px 0 rgba(180,35,27,.30);
+}
+.failbtn:hover{background:rgba(180,35,27,.16);transform:translate(-.5px,-.5px)}
+.failbtn:active{transform:translate(1px,1px);box-shadow:0 2px 0 rgba(180,35,27,.16) inset}
+.onlyfor{margin-top:10px;font-size:12.5px;color:var(--text2);line-height:1.7}
+.onlyfor b{color:var(--you);font-weight:600}
+/* 数字说明：一句总交代，不逐条挂徽标 */
+.numnote{
+  margin-bottom:14px;padding:10px 13px;border-radius:8px;
+  font-size:12.5px;line-height:1.75;color:var(--text2);
+  border:1px solid var(--line);background:rgba(29,79,122,.055);
+}
+.numnote b{color:var(--you);font-weight:600}
+.meta2{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:var(--text2)}
+.meta2 span{border:1px solid var(--line2);border-radius:var(--r);padding:1px 7px;background:rgba(255,250,236,.5)}
+.qbtn{
+  font-family:var(--serif);font-size:11.5px;padding:3px 9px;margin-top:8px;margin-right:6px;
+  border:1px solid var(--line2);border-radius:var(--r);background:var(--paper-lit);
+  color:var(--text2);cursor:pointer;transition:.15s;box-shadow:0 2px 0 rgba(120,88,48,.18) inset,2px 2px 0 rgba(120,88,48,.28);
+}
+.qbtn:active{transform:translate(1px,1px);box-shadow:0 2px 0 rgba(120,88,48,.16) inset}
+.qbtn:hover{border-color:var(--you);color:var(--you)}
+.qtext{
+  margin-top:8px;padding:10px 12px;border-radius:var(--r);background:rgba(29,79,122,.055);
+  border-left:3px solid var(--you-dim);font-size:12.5px;line-height:1.8;color:var(--text2);
+  font-family:var(--serif);
+}
+.qtext .qsrc{display:block;margin-top:6px;font-size:11.5px;color:var(--muted)}
+.copybtn{
+  font-family:var(--serif);font-size:12px;padding:5px 12px;margin-left:10px;
+  border:1px solid var(--line2);border-radius:var(--r);background:var(--paper-lit);
+  color:var(--text2);cursor:pointer;transition:.15s;box-shadow:0 2px 0 rgba(120,88,48,.18) inset,2px 2px 0 rgba(120,88,48,.28);
+}
+.copybtn:active{transform:translate(1px,1px);box-shadow:0 2px 0 rgba(120,88,48,.16) inset}
+.copybtn:hover{border-color:var(--ok);color:var(--ok)}
+.chip{
+  background:linear-gradient(180deg,var(--paper-lit),var(--surface2));
+  border:1px solid var(--line2);color:var(--text2);
+  font-family:var(--serif);font-size:13px;padding:6px 13px;border-radius:var(--r);
+  cursor:pointer;transition:.14s;text-align:left;
+  box-shadow:
+    0 2px 0 rgba(120,88,48,.20) inset,
+    3px 3px 0 rgba(120,88,48,.34),
+    4px 5px 10px -5px rgba(80,58,28,.42);
+}
+.chip:hover{border-color:var(--oxid-deep);color:var(--text);transform:translate(-.5px,-.5px)}
+.chip:active{transform:translate(1px,1px);box-shadow:0 2px 0 rgba(120,88,48,.18) inset}
+.chip.sel{
+  border-color:var(--attack);color:var(--attack);
+  background:linear-gradient(180deg,#fdf3e4,rgba(180,35,27,.10));
+  box-shadow:
+    0 2px 0 rgba(180,35,27,.18) inset,
+    3px 3px 0 rgba(180,35,27,.32),
+    4px 5px 10px -5px rgba(141,26,19,.38);
+}
+
+.actions{display:flex;align-items:center;gap:14px;margin-top:18px}
+.btn{
+  font-family:var(--serif);font-size:15.5px;font-weight:700;
+  padding:12px 28px;border-radius:var(--r);cursor:pointer;
+  border:1px solid var(--ink-deep);
+  background:linear-gradient(180deg,#cc2f24,#ab1d16);
+  color:#fdf6e6;transition:.14s;letter-spacing:.08em;
+  text-shadow:0 1px 0 rgba(0,0,0,.18);
+  box-shadow:
+    0 3px 0 rgba(110,20,14,.55) inset,
+    0 -1px 0 rgba(255,255,255,.18) inset,
+    4px 4px 0 rgba(141,26,19,.45),
+    5px 8px 16px -6px rgba(90,16,10,.55);
+}
+.btn:hover{background:linear-gradient(180deg,#d63628,#b82018);transform:translate(-1px,-1px)}
+.btn:active{transform:translate(1.5px,1.5px);box-shadow:0 3px 0 rgba(110,20,14,.5) inset,1px 1px 0 rgba(141,26,19,.4)}
+.btn:disabled{
+  background:var(--surface2);color:var(--muted);cursor:not-allowed;
+  border-color:var(--line2);transform:none;text-shadow:none;
+  box-shadow:0 2px 0 rgba(120,88,48,.16) inset,2px 2px 0 rgba(120,88,48,.22);
+}
+.btn.ghost{
+  background:linear-gradient(180deg,var(--paper-lit),var(--surface2));
+  border:1px solid var(--line2);color:var(--text2);text-shadow:none;
+  box-shadow:
+    0 2px 0 rgba(120,88,48,.20) inset,
+    3px 3px 0 rgba(120,88,48,.34),
+    4px 5px 10px -5px rgba(80,58,28,.42);
+}
+.btn.ghost:hover{border-color:var(--you);color:var(--you);background:linear-gradient(180deg,#f6f1e2,rgba(29,79,122,.08))}
+.hint{font-size:13px;color:var(--muted)}
+
+/* ---------- structure ---------- */
+.card{
+  position:relative;
+  background:
+    repeating-linear-gradient(69deg, rgba(120,88,48,.020) 0 1px, transparent 1px 5px),
+    linear-gradient(168deg, var(--paper-lit), var(--surface) 60%, var(--paper-shade));
+  border:1px solid var(--line);border-radius:var(--r);
+  padding:24px;
+  clip-path:polygon(0 0, calc(100% - 26px) 0, 100% 26px, 100% 100%, 0 100%);
+  box-shadow:
+    0 1px 0 rgba(255,255,255,.6) inset,
+    2px 3px 0 rgba(120,88,48,.16),
+    3px 6px 16px -10px rgba(90,66,34,.45);
+}
+.claim{
+  font-size:21px;line-height:1.55;font-weight:700;padding-left:16px;
+  border-left:4px solid var(--you);margin-bottom:22px;font-family:var(--serif);
+}
+.claim span{font-size:11px;color:var(--you);display:block;letter-spacing:.12em;margin-bottom:6px;font-weight:700;font-family:-apple-system,sans-serif}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.node{
+  background:rgba(255,250,236,.60);
+  border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;
+}
+.node .k{font-size:11px;letter-spacing:.12em;color:var(--muted);margin-bottom:7px}
+.node .v{font-size:14.5px;color:var(--text);line-height:1.65;font-family:var(--serif)}
+.node.weak{border-color:var(--attack);background:rgba(180,35,27,.06)}
+.node.weak .k{color:var(--attack)}
+.node.weak .v{color:#5b1f1a}
+.weakmark{
+  display:inline-block;font-size:11.5px;color:#fdf6e6;background:var(--attack);
+  border:1px solid var(--ink-deep);
+  padding:1px 7px;border-radius:var(--r);margin-left:8px;vertical-align:1px;letter-spacing:.04em;
+}
+
+/* ---------- attacks ---------- */
+.atk{
+  background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--attack-dim);
+  border-radius:var(--r);padding:18px 20px;margin-bottom:12px;
+  opacity:0;transform:translateX(-10px);transition:.45s;
+}
+.atk.on{opacity:1;transform:none}
+.atk[data-l="2"]{border-left-color:#7a5b23}
+.atk[data-l="3"]{border-left-color:#5a4478}
+.atk-top{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.atk-id{font-size:12px;color:var(--attack);letter-spacing:.1em;font-family:var(--serif);font-weight:700}
+.atk-hit{
+  font-size:11px;color:var(--attack);background:rgba(180,35,27,.08);
+  border:1px solid var(--attack);padding:2px 9px;border-radius:var(--r);
+  line-height:1.5;white-space:normal;
+}
+.atk-body{font-size:15.5px;line-height:1.8;color:var(--text);font-family:var(--serif)}
+.atk-body em{color:#4a1410;font-style:normal;background:rgba(180,35,27,.14);padding:0 3px;border-radius:2px;font-weight:700}
+.src{
+  margin-top:12px;padding-top:11px;border-top:1px dashed var(--line2);
+  font-size:12.5px;color:var(--text2);display:flex;gap:8px;align-items:flex-start;
+}
+.src .ico{color:var(--you);flex-shrink:0}
+.src b{color:var(--text2);font-weight:600}
+.verdict{display:flex;gap:8px;margin-top:14px}
+.vbtn{
+  font-family:var(--serif);font-size:12.5px;padding:6px 14px;border-radius:var(--r);cursor:pointer;
+  border:1px solid var(--line2);background:linear-gradient(180deg,var(--paper-lit),var(--surface2));
+  color:var(--text2);transition:.14s;box-shadow:0 2px 0 rgba(120,88,48,.18) inset,2px 2px 0 rgba(120,88,48,.28);
+}
+.vbtn:hover{color:var(--text);border-color:var(--oxid-deep);transform:translate(-.5px,-.5px)}
+.vbtn:active{transform:translate(1px,1px);box-shadow:0 2px 0 rgba(120,88,48,.16) inset}
+.vbtn.pick-bad{border-color:var(--attack);color:var(--attack);background:linear-gradient(180deg,#fdf3e4,rgba(180,35,27,.10));box-shadow:0 2px 0 rgba(180,35,27,.16) inset,2px 2px 0 rgba(180,35,27,.26)}
+.vbtn.pick-ok{border-color:var(--ok);color:var(--ok);background:linear-gradient(180deg,#f2f6ec,rgba(47,107,70,.10));box-shadow:0 2px 0 rgba(47,107,70,.14) inset,2px 2px 0 rgba(47,107,70,.24)}
+
+/* ---------- result ---------- */
+.dark-card{
+  position:relative;
+  background:
+    repeating-linear-gradient(0deg, transparent 0 25px, rgba(29,79,122,.055) 25px 26px),
+    linear-gradient(172deg,#fbf6e8,var(--surface) 60%,var(--paper-shade));
+  border:1px solid var(--line);border-radius:var(--r);padding:26px;
+  clip-path:polygon(0 0, calc(100% - 24px) 0, 100% 24px, 100% 100%, 0 100%);
+  box-shadow:
+    0 1px 0 rgba(255,255,255,.6) inset,
+    2px 3px 0 rgba(120,88,48,.16),
+    3px 6px 16px -10px rgba(90,66,34,.45);
+}
+.score{display:flex;gap:26px;margin-bottom:20px;flex-wrap:wrap}
+.score .item .num{font-size:34px;font-weight:900;line-height:1;letter-spacing:-.02em;font-family:var(--serif)}
+.score .item .lb{font-size:12px;color:var(--muted);margin-top:6px;letter-spacing:.06em}
+.rewrite{font-size:16px;line-height:1.9;color:var(--text);font-family:var(--serif)}
+.rewrite .add{color:var(--ok);background:rgba(47,107,70,.10);padding:0 3px;border-radius:2px}
+.rewrite .del{color:var(--muted);text-decoration:line-through}
+.notice{
+  margin-top:30px;padding:14px 16px;border:1px dashed var(--line2);border-radius:var(--r);
+  font-size:12.5px;color:var(--text2);line-height:1.7;background:rgba(255,250,236,.45);
+}
+.notice b{color:var(--text);font-weight:700}
+footer{
+  margin-top:50px;padding-top:22px;border-top:3px double var(--line2);
+  font-size:12px;color:var(--muted);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  font-family:var(--serif);
+}
+
+/* ---------- 诊断 & 广深分层 ---------- */
+.diag{
+  background:rgba(180,35,27,.07);border:1px solid var(--attack);
+  border-left:4px solid var(--attack);
+  border-radius:var(--r);padding:16px 18px;margin-bottom:16px;
+  font-size:16px;line-height:1.7;color:#4a1510;font-family:var(--serif);
+}
+.diag span{display:block;font-size:11px;letter-spacing:.14em;color:var(--attack);margin-bottom:7px;font-weight:700;font-family:-apple-system,sans-serif}
+.step-label .cnt{color:var(--muted);font-size:12px;letter-spacing:0}
+
+/* 广度层：方向清单 */
+.dirlist{
+  border:1px solid var(--line);border-radius:var(--r);overflow:hidden;
+  background:
+    repeating-linear-gradient(70deg, rgba(120,88,48,.018) 0 1px, transparent 1px 5px),
+    linear-gradient(175deg,var(--paper-lit),var(--surface));
+  box-shadow:
+    0 1px 0 rgba(255,255,255,.55) inset,
+    2px 3px 0 rgba(120,88,48,.15),
+    3px 6px 16px -10px rgba(90,66,34,.42);
+}
+.dir{display:flex;align-items:baseline;gap:14px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.dir:last-child{border-bottom:none}
+.dir-idx{font-family:var(--serif);font-size:13px;font-weight:700;color:var(--attack);flex-shrink:0;width:20px}
+.dir-angle{
+  font-size:11px;color:var(--text2);border:1px solid var(--line2);border-radius:var(--r);
+  padding:1px 9px;flex-shrink:0;letter-spacing:.04em;background:rgba(255,250,236,.65);
+}
+.dir-txt{font-size:14.5px;line-height:1.7;color:var(--text2);font-family:var(--serif)}
+.dir-txt b{color:var(--text);font-weight:700;margin-right:2px}
+.dir-evi{font-size:12.5px;color:var(--muted);margin-top:4px;line-height:1.55}
+.dir-evi::before{content:"证据 ";color:var(--attack);font-size:11px;letter-spacing:.04em}
+.dir-link{font-size:12.5px;color:var(--text2);margin-top:7px;line-height:1.6;border-left:2px solid var(--line2);padding-left:9px}
+.dir-link::before{content:"↳ ";color:var(--you);font-weight:700}
+/* 出处链接必须显眼：这是「可点开核对」这个承诺的唯一落地点，看不清等于没有 */
+.src a{color:var(--you);text-decoration:none;border-bottom:1px solid var(--you-dim)}
+.src a:hover{color:#123a5c;border-bottom-color:var(--you)}
+.scopebox{
+  margin:10px 0 0;padding:12px 15px;border:1px dashed var(--line2);border-radius:var(--r);
+  font-size:12.5px;line-height:1.8;color:var(--text2);
+}
+.scope-row b{color:var(--muted);font-weight:600;margin-right:9px}
+.scope-row{margin-top:3px}
+.scope-row:first-child{margin-top:0}
+
+/* 深度层：深挖卡片 */
+.deepcard{
+  position:relative;
+  background:
+    repeating-linear-gradient(68deg, rgba(120,88,48,.020) 0 1px, transparent 1px 5px),
+    linear-gradient(170deg,var(--paper-lit),var(--surface) 58%,var(--paper-shade));
+  border:1px solid var(--line);border-left:4px solid var(--attack);
+  border-radius:var(--r);padding:20px 22px;margin-bottom:14px;
+  clip-path:polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 0 100%);
+  box-shadow:
+    0 1px 0 rgba(255,255,255,.6) inset,
+    2px 3px 0 rgba(120,88,48,.16),
+    3px 6px 16px -10px rgba(90,66,34,.45);
+}
+.deep-target{
+  font-size:13.5px;color:#5b1f1a;background:rgba(180,35,27,.08);
+  border-radius:var(--r);padding:9px 12px;margin-bottom:14px;line-height:1.6;
+  border-left:2px solid var(--attack);
+}
+.deep-bound{
+  margin-top:12px;padding:10px 12px;border-radius:var(--r);background:rgba(47,107,70,.07);
+  border:1px solid var(--ok);font-size:13px;color:var(--text2);line-height:1.65;
+}
+.deep-bound b{color:var(--ok);font-weight:700;margin-right:8px;font-size:11.5px;letter-spacing:.06em}
+
+/* ---------- 「这条打歪了」按钮：跟另外两个不是一个性质，视觉上要弱一档 ---------- */
+.vbtn-miss{font-size:12px;padding:6px 11px;color:var(--muted);border-style:dashed}
+.vbtn.pick-miss{border-color:var(--muted);color:var(--text2);background:rgba(255,250,236,.55);border-style:solid}
+
+/* ---------- 判完之后的下一步 ---------- */
+.vfollow{margin-top:12px;padding:11px 13px;border-radius:var(--r);font-size:12.5px;line-height:1.75}
+.vfollow[hidden]{display:none}
+.vf-h{font-size:11.5px;letter-spacing:.08em;font-weight:700;margin-bottom:5px;font-family:var(--serif)}
+.vf-b{color:var(--text2)}
+.vfollow-bad{border:1px solid var(--attack);background:rgba(180,35,27,.06)}
+.vfollow-bad .vf-h{color:var(--attack)}
+.vfollow-ok{border:1px solid var(--ok);background:rgba(47,107,70,.06)}
+.vfollow-ok .vf-h{color:var(--ok)}
+.vfollow-miss{border:1px dashed var(--line2);background:rgba(255,250,236,.5)}
+.vfollow-miss .vf-h{color:var(--text2)}
+.vf-btn{
+  margin-top:9px;font-family:var(--serif);font-size:12.5px;padding:6px 13px;border-radius:var(--r);
+  cursor:pointer;border:1px solid var(--attack);background:linear-gradient(180deg,#fdf3e4,rgba(180,35,27,.10));
+  color:var(--attack);font-weight:700;transition:.14s;
+  box-shadow:0 2px 0 rgba(180,35,27,.16) inset,2px 2px 0 rgba(180,35,27,.26);
+}
+.vf-btn:hover{background:rgba(180,35,27,.16);transform:translate(-.5px,-.5px)}
+.vf-btn:active{transform:translate(1px,1px);box-shadow:0 2px 0 rgba(180,35,27,.14) inset}
+.vf-row{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:9px}
+.vf-why{font-size:11.5px;color:var(--muted)}
+.vf-chip{
+  font-family:var(--serif);font-size:11.5px;padding:3px 10px;border-radius:var(--r);cursor:pointer;
+  border:1px solid var(--line2);background:var(--paper-lit);color:var(--text2);transition:.15s;
+  box-shadow:1.5px 1.5px 0 rgba(120,88,48,.22);
+}
+.vf-chip:hover{border-color:var(--oxid-deep);color:var(--text)}
+.vf-chip:active{transform:translate(1px,1px);box-shadow:none}
+.vf-chip.on{border-color:var(--warn);color:var(--warn);background:rgba(154,106,27,.09)}
+.vf-done{margin-top:8px;font-size:11.5px;color:var(--ok)}
+.vf-done[hidden]{display:none}
+/* 标了「能回应」的卡片收起来，别占版面 */
+.deepcard.folded .atk-body,
+.deepcard.folded .deep-target,
+.deepcard.folded .deep-bound,
+.deepcard.folded .onlyfor,
+.deepcard.folded .meta2,
+.deepcard.folded .hypo,
+.deepcard.folded .srcbox,
+.deepcard.folded .qbtn,
+.deepcard.folded .qtext{display:none}
+
+/* ---------- 战果区的两条补充说明 ---------- */
+.missnote{
+  margin-top:14px;padding:9px 12px;border-radius:var(--r);font-size:12px;line-height:1.7;
+  color:var(--text2);border:1px dashed var(--line2);background:rgba(255,250,236,.45);
+}
+.nextnote{
+  margin-top:10px;padding:10px 12px;border-radius:var(--r);font-size:12.5px;line-height:1.75;
+  color:var(--text2);border:1px solid var(--line);background:rgba(255,250,236,.55);
+}
+.nextnote b{color:var(--text);font-weight:700}
+
+/* ---------- 改写区：原话对照 + 回填重跑 ---------- */
+.rw-compare{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.rw-col{
+  border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;
+  background:linear-gradient(172deg,var(--paper-lit),var(--surface));
+  font-size:14.5px;line-height:1.85;color:var(--text2);font-family:var(--serif);
+}
+.rw-col > span{
+  display:block;font-size:11px;letter-spacing:.12em;color:var(--muted);margin-bottom:8px;
+}
+.rw-col-new{border-color:var(--you);background:linear-gradient(172deg,#fbf6e8,rgba(29,79,122,.05))}
+.rw-col .add{color:var(--ok);background:rgba(47,107,70,.12);padding:0 2px;border-radius:2px;font-weight:600}
+.rw-col .del{color:var(--attack);text-decoration:line-through;background:rgba(180,35,27,.09);padding:0 2px;border-radius:2px}
+.rw-retry{
+  margin-top:16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+  font-size:12px;color:var(--muted);
+}
+.copybtn:disabled{opacity:.45;cursor:not-allowed}
+.copybtn:disabled:hover{border-color:var(--line2);color:var(--text2)}
+
+/* ---------- 骨架屏 ---------- */
+.skel{margin-top:28px}
+.skel-note{
+  padding:11px 14px;border-radius:var(--r);font-size:12.5px;color:var(--text2);
+  border:1px solid var(--line2);background:rgba(255,250,236,.55);margin-bottom:24px;
+}
+.skel-sec{margin-bottom:26px}
+.skel-h{width:180px;height:13px;border-radius:4px;margin-bottom:14px}
+.skel-card{
+  border:1px solid var(--line);border-radius:var(--r);padding:18px 20px;
+  background:linear-gradient(170deg,var(--paper-lit),var(--surface));
+}
+.skel-tall{margin-bottom:14px}
+.skel-line{height:11px;border-radius:4px;margin-bottom:10px}
+.skel-line:last-child{margin-bottom:0}
+.skel-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.skel-block{height:52px;border-radius:var(--r)}
+.skel-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.skel-dot{width:18px;height:18px;border-radius:50%;flex-shrink:0}
+.w40{width:40%}.w50{width:50%}.w60{width:60%}.w70{width:70%}.w75{width:75%}.w80{width:80%}.w90{width:90%}
+/* 骨架条在浅底上要用"比纸稍深"的褐，不能用深色块——那会像页面坏了 */
+.skel-h,.skel-line,.skel-block,.skel-dot{
+  background:linear-gradient(90deg,#e6d9ba 25%,#d2bd93 37%,#e6d9ba 63%);
+  background-size:400% 100%;animation:skel 1.4s ease-in-out infinite;
+}
+@keyframes skel{0%{background-position:100% 50%}100%{background-position:0 50%}}
+
+/* ---------- 出处区块：产品最核心的承诺，每条反驳都能点开核对 ---------- */
+.srcbox{
+  margin-top:14px;border:1px solid var(--you-dim);border-radius:var(--r);
+  background:rgba(29,79,122,.045);overflow:hidden;
+}
+.src-h{
+  padding:8px 13px;font-size:11.5px;letter-spacing:.1em;color:var(--text2);
+  border-bottom:1px solid var(--line);background:rgba(255,250,236,.55);
+  font-family:var(--serif);font-weight:700;
+}
+.srcbox a{
+  display:grid;grid-template-columns:auto 1fr auto;column-gap:11px;row-gap:1px;
+  align-items:baseline;padding:10px 13px;text-decoration:none;
+  border-bottom:1px solid var(--line);transition:background .15s;
+}
+.srcbox a:last-child{border-bottom:none}
+.srcbox a:hover{background:rgba(29,79,122,.08)}
+.srcbox a:focus-visible{outline:2px solid var(--you);outline-offset:-2px}
+.src-n{
+  grid-row:1 / span 2;align-self:center;
+  font-family:var(--serif);font-size:12px;font-weight:700;color:var(--you);
+  border:1px solid var(--you);border-radius:var(--r);
+  min-width:22px;height:22px;display:grid;place-items:center;
+  background:rgba(255,250,236,.65);
+}
+.src-t{font-size:13.5px;line-height:1.55;color:var(--text);font-weight:600;font-family:var(--serif)}
+.srcbox a:hover .src-t{color:#123a5c}
+.src-m{grid-column:2;font-size:11.5px;color:var(--muted);line-height:1.5}
+.src-go{
+  grid-row:1 / span 2;grid-column:3;align-self:center;
+  font-size:11.5px;color:var(--you);white-space:nowrap;
+  border:1px solid var(--you-dim);border-radius:var(--r);padding:2px 10px;
+  background:rgba(255,250,236,.6);
+}
+.srcbox a:hover .src-go{background:rgba(29,79,122,.12);border-color:var(--you)}
+/* 有出处文本但没链接：如实显示，不假装可核对 */
+.src-nolink{color:var(--muted)}
+.src-nolink .ico{color:var(--muted)}
+.src-todo{color:var(--warn);font-size:11.5px}
+
+/* ---------- 推演标记：这条反例是模型编的，不是语料里的人或事 ---------- */
+.hypo{
+  margin-top:12px;padding:9px 12px;border-radius:var(--r);
+  border:1px solid var(--warn);border-left:3px solid var(--warn);
+  background:rgba(154,106,27,.07);
+  font-size:12.5px;line-height:1.7;color:var(--text2);
+}
+.hypo b{
+  color:var(--warn);font-weight:700;font-size:11.5px;
+  letter-spacing:.06em;margin-right:8px;
+}
+
+/* ---------- 检索元信息 ---------- */
+.metaline{
+  margin-top:14px;padding-top:12px;border-top:1px dashed var(--line2);
+  font-size:12px;line-height:1.9;color:var(--muted);
+}
+.metaline code{
+  font-family:ui-monospace,monospace;font-size:11.5px;color:var(--you);
+  background:rgba(255,250,236,.65);border:1px solid var(--line);border-radius:var(--r);
+  padding:1px 6px;margin:0 2px;
+}
+
+/* ---------- 结果页顶栏：返回 + 你写下的原话 ---------- */
+.topbar{margin-top:28px}
+.topbar .yourwords{margin-bottom:0}
+
+/* ---------- 输入区字数计数 ---------- */
+.editor-foot{
+  display:flex;justify-content:flex-end;align-items:center;
+  padding:0 14px 10px;
+}
+.count{font-size:12px;color:var(--text2);font-variant-numeric:tabular-nums}
+.count-warn{color:var(--warn)}
+
+/* ---------- 免责声明里的隐私补充 ---------- */
+.disclaimer-note{display:block;margin-top:6px;color:var(--text2)}
+.disclaimer-note::before{content:"· ";color:var(--muted)}
+
+/* ---------- 失败态分四类，只有「可重试」才给重试按钮 ---------- */
+/* 可重试：模型/网络问题，保持默认的红色告警 */
+.failbox-retryable{border-color:var(--attack);background:rgba(180,35,27,.06)}
+/* 被拦截：涉及伤害性内容，要平静、给求助渠道，不能像报错一样红 */
+.failbox-blocked{border-color:var(--line2);background:rgba(255,250,236,.55)}
+.failbox-blocked .failmsg{color:var(--text2)}
+/* 限流：不是出错，是让你等一等 */
+.failbox-ratelimit{border-color:var(--warn);background:rgba(154,106,27,.07)}
+.failbox-ratelimit .failmsg{color:var(--warn)}
+/* 输入不合规：用户自己改就能好，不需要重试按钮 */
+.failbox-badinput{border-color:var(--line2);background:rgba(255,250,236,.55)}
+.failbox-badinput .failmsg{color:var(--text2)}
+/* 不是主张：跟 badinput 同性质，但给的是「怎么改」的指引，不是报错 */
+.failbox-notclaim{border-color:var(--line2);background:rgba(255,250,236,.55)}
+.failbox-notclaim .failmsg{color:var(--text2)}
+/* ============================================================
+   朱批 · 红笔层
+   笔画由 pen.js 现算成 SVG 路径，不引图片、不引字体。
+   这里只负责纸、墨、笔压和那枚章。
+
+   关键：浅底必须用 multiply。深底上的 screen（加亮）压在米黄纸上
+   会把红墨漂白，画了等于没画。
+   ============================================================ */
+.pen-layer{position:absolute!important;top:0;left:0;right:0;bottom:0;
+  height:100%;pointer-events:none;z-index:6;overflow:visible}
+.pen-layer svg{position:absolute;top:0;left:0;overflow:visible}
+.pen-stroke{mix-blend-mode:multiply}
+
+/* 改完之后那一栏就是批改稿：比页面更白的一张稿纸，压着横格 */
+.rw-col-new{
+  position:relative;
+  background:
+    repeating-linear-gradient(0deg, transparent 0 33px, rgba(120,88,48,.10) 33px 34px),
+    repeating-linear-gradient(64deg, rgba(120,88,48,.022) 0 1px, transparent 1px 5px),
+    radial-gradient(130% 100% at 40% 20%, #fdf8ea, transparent 62%),
+    linear-gradient(178deg,#fbf5e6,#f2e7cb) !important;
+  border-color:var(--oxid) !important;
+  padding-right:22px;
+  box-shadow:
+    0 1px 0 rgba(255,255,255,.6) inset,
+    2px 3px 0 rgba(120,88,48,.16),
+    3px 6px 16px -10px rgba(90,66,34,.45);
+}
+.rw-col-new > div:not(.pen-layer):not(.pen-seal):not(.rp-notes){position:relative;z-index:2}
+/* 朱笔新增：楷体、比正文大一号，浅底上颜色要往深走才压得住 */
+.rw-col-new .add{
+  font-family:var(--kai);
+  font-size:19px;font-weight:600;line-height:1;
+  color:var(--ink-read) !important;
+  background:none !important;
+  padding:0 2px !important;
+}
+/* 被删的原文：灰掉，划线由红笔画，不用 text-decoration */
+.rw-col-new .del{
+  color:#8b7c64 !important;
+  background:none !important;
+  text-decoration:none !important;
+  padding:0 2px !important;
+}
+/* 批改稿的行距要撑开，否则朱字和笔迹会压住下一行 */
+.rw-col-new{line-height:2.1 !important;font-size:15px !important}
+
+/* 朱印：浅底上印泥是盖下去的，靠 multiply，不靠加亮 */
+.pen-seal{
+  position:absolute;right:10px;top:10px;z-index:7;
+  width:46px;height:46px;display:grid;place-items:center;
+  border:2.5px solid var(--ink);border-radius:3px;
+  color:var(--ink);font-family:var(--kai);font-size:15px;letter-spacing:.04em;
+  line-height:1.05;text-align:center;padding:3px;
+  transform:rotate(-7deg);opacity:.88;
+  box-shadow:0 0 0 1px rgba(180,35,27,.22) inset;
+  mix-blend-mode:multiply;
+}
+.pen-seal::before{
+  content:'';position:absolute;inset:0;border-radius:2px;
+  background:
+    radial-gradient(circle at 28% 34%, rgba(141,26,19,.42), transparent 46%),
+    radial-gradient(circle at 74% 70%, rgba(141,26,19,.30), transparent 42%);
+  mix-blend-mode:multiply;
+}
+.pen-seal span{position:relative;z-index:1}
+
+/* 侧批：说明朱笔改了什么 */
+.rp-notes{
+  margin-top:14px;padding-top:12px;border-top:1px dashed var(--line2);
+  display:flex;flex-direction:column;gap:8px;
+}
+.rp-note{display:flex;gap:10px;align-items:baseline;font-size:12px;line-height:1.7;color:var(--text2)}
+.rp-note .tagn{
+  font-family:var(--kai);font-size:13px;flex-shrink:0;width:20px;height:20px;
+  display:grid;place-items:center;border-radius:2px;
+  border:1px solid currentColor;line-height:1;
+}
+.rp-note.add .tagn{color:var(--ink)}
+.rp-note.del .tagn{color:var(--ink-deep);opacity:.85}
+
+@media(max-width:680px){
+  .grid2{grid-template-columns:1fr}
+  .wrap{padding:0 16px 100px}
+  /* 右上角多了「产品说明」按钮，窄屏会把品牌那行挤住：整体往下让一让 */
+  header{padding-top:58px}
+  .brand h1{font-size:22px}
+  .score{gap:18px}
+  .about{top:12px;right:12px}
+  .about-panel{position:fixed;left:12px;right:12px;top:50px;width:auto;max-height:calc(100vh - 62px)}
+  /* 窄屏：出处行改成两行，「打开原文」不再挤标题 */
+  .srcbox a{grid-template-columns:auto 1fr}
+  .src-go{grid-row:auto;grid-column:2;justify-self:start;margin-top:6px}
+  /* 窄屏：改写对照改成上下排 */
+  .rw-compare{grid-template-columns:1fr}
+  .skel-grid{grid-template-columns:1fr}
+  .verdict{flex-wrap:wrap}
+  /* 窄屏下缺角要收小，否则切掉的内容太多 */
+  .editor,.card,.dark-card,.deepcard,.yourwords{
+    clip-path:polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%);
+  }
+  .brand h1{font-size:31px;letter-spacing:.1em}
+  .pen-seal{width:38px;height:38px;font-size:13px;right:8px;top:8px}
+  .rw-col-new .add{font-size:18px}
+}
+@media print{
+  /* 真当报纸打出来时：去掉屏幕阴影，纸纹改成绝对定位免得只印一屏 */
+  body::before,body::after{position:absolute}
+  .card,.dark-card,.deepcard,.dirlist,.editor,.yourwords,.about-panel{box-shadow:none}
+  .about{display:none}
+}
+/* 尊重系统的「减少动态效果」设置：前庭敏感用户看逐段淡入会难受。
+   只关过渡和动画，不动 opacity——显形仍由 JS 加 .on 控制，
+   否则内容会在 JS 还没跑完时就露出来。 */
+@media(prefers-reduced-motion:reduce){
+  .pen-stroke{stroke-dashoffset:0!important;stroke-dasharray:none!important}
+  .pen-blot{opacity:1!important}
+  *,*::before,*::after{
+    animation-duration:.001ms!important;animation-iteration-count:1!important;
+    transition-duration:.001ms!important;scroll-behavior:auto!important;
+  }
+}
+</style>
+</head>
+<body>
+<div class="about">
+  <button class="about-btn" id="aboutBtn" type="button" aria-expanded="false" aria-controls="aboutPanel">
+    <span class="dot" aria-hidden="true"></span>产品说明
+  </button>
+  <div class="about-panel" id="aboutPanel" role="dialog" aria-label="产品说明" hidden>
+    <h2>产品说明</h2>
+    <p class="about-lead">输入你准备说出口的观点，它用一个<b>真实存在的最强反方</b>，把你的论证打穿一次。</p>
+
+    <div class="about-sec">
+      <h3>用来做什么</h3>
+      <p>发言、发帖、写作、答辩、辩论、汇报——只要接下来要讲道理，先把观点放进去过一遍。它不判断你对不对，只告诉你三件事：</p>
+      <ul class="about-pts">
+        <li>这个观点的论证<b>最容易在哪里被击破</b></li>
+        <li>被击破的是<b>哪个隐含假设</b></li>
+        <li>在<b>什么条件下</b>，这条反驳就不成立</li>
+      </ul>
+    </div>
+
+    <div class="about-sec">
+      <h3>为什么值得信赖</h3>
+      <ul class="about-trust">
+        <li>
+          <span class="n">1</span>
+          <div>
+            <h4>每条反驳都标出处</h4>
+            <p>接入知乎数据开放中心联网检索，正文里的编号可以点开核对原文。</p>
+          </div>
+        </li>
+        <li>
+          <span class="n">2</span>
+          <div>
+            <h4>核不上原文就删掉</h4>
+            <p>采用逐条核验：宁可少给，也不拿 AI 编的内容凑数。数量不够会直接说明，不强行注水。</p>
+          </div>
+        </li>
+        <li>
+          <span class="n">3</span>
+          <div>
+            <h4>不只说观点「弱」，还说弱在哪</h4>
+            <p>每条深挖都写明它击破的是哪个隐含前提、会在什么条件下失效。</p>
+          </div>
+        </li>
+      </ul>
+    </div>
+
+    <div class="about-free">
+      <h3>限时免费</h3>
+      <p>现在打开网站就能用<b>完整功能</b>：不用绑卡，也不会自动扣费。</p>
+      <p style="margin-top:7px">限时期间两种模式都开放——<b>快速模式</b>讲效率，<b>深度模式</b>多一轮深挖，打得更狠。</p>
+      <button class="about-cta" id="aboutCta" type="button">立即免费试用 →</button>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+<header>
+  <div class="brand">
+    <h1>反方</h1>
+    <span class="tag">发言前先挨打</span>
+    <span class="tag" id="modeBadge">预置语料演示</span>
+  </div>
+  <p class="sub">你准备说出口的观点，别人已经反驳过了。<b>它不判断你对不对，只用一个真实存在的最强反方，把你的论证打穿一次。</b></p>
+</header>
+
+<section class="step on" id="s1">
+  <div class="step-label" id="inputLabel"><span class="n">1</span>说出你的观点</div>
+  <div class="editor">
+    <textarea id="input" maxlength="500" aria-labelledby="inputLabel" aria-describedby="count" placeholder="写下你准备发表的立场。一句话、一段话都可以——越具体，反方打得越准。"></textarea>
+    <div class="editor-foot">
+      <span class="count" id="count" aria-live="polite">0 / 500</span>
+    </div>
+  </div>
+  <button class="ex-toggle" id="exToggle" type="button" aria-expanded="true" aria-controls="examples">
+    <span class="ex-arrow" aria-hidden="true">&#9662;</span><span class="ex-label">示例观点</span>
+  </button>
+  <div class="examples" id="examples" role="group" aria-label="示例观点"></div>
+  <div class="modes" id="modes" role="group" aria-label="生成模式">
+    <button class="mode on" data-mode="fast" type="button" aria-pressed="true">快速模式</button>
+    <button class="mode" data-mode="deep" type="button" aria-pressed="false">深度模式</button>
+  </div>
+  <div class="counts" id="counts">
+    <label>想要 <select id="nDirs"><option>3</option><option>4</option><option>5</option><option selected>6</option></select> 个攻击方向</label>
+    <!-- 快速模式不出深挖：这一组整行隐藏，只灰掉下拉会留下「挑 3 条往死里打」几个字，
+         用户以为深挖还在。renderModes() 里按 state.mode 切 display。 -->
+    <label id="deepCnt">挑 <select id="nDeep"><option>2</option><option selected>3</option></select> 条往死里打</label>
+    <span class="counts-note">只能少，不能多——凑不满就不凑</span>
+  </div>
+  <div class="actions">
+    <button class="btn" id="go" type="button">开始对抗</button>
+    <button class="btn ghost" id="cancelRun" type="button" style="display:none">取消</button>
+    <span class="hint" id="hint" role="status" aria-live="polite">选一个示例，或自己写</span>
+  </div>
+  <div class="disclaimer">
+    <b>AI 生成，仅供参考。</b>每一条反驳都来自知乎上真实存在的讨论，正文里的编号可以点开核对原文。
+    找不到原文出处的，页面上会直接告诉你。
+    <span class="disclaimer-note">你的观点会发送给模型服务商处理，不会被保存或用于训练。</span>
+  </div>
+</section>
+
+<div id="app" role="region" aria-label="对抗结果"></div>
+
+<footer>
+  <span>知乎黑客松 S3 · 湾区共创季 ｜ 社区 × 知识发现</span>
+</footer>
+</div>
+<script>
+</script>
+</body>
+</html>

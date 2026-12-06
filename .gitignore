@@ -1,0 +1,20 @@
+# 凭据，绝不入库
+.env
+.env.local
+
+# 构建产物
+# 反方.html 是**故意提交**的：克隆下来直接双击就能看，不用先装 Python 跑构建。
+# 它和 docs/index.html 是同一份内容（publish.py 会同时更新两边）。
+# 运行时产物
+cache/
+__pycache__/
+*.pyc
+
+# 本地 QA 产物
+.playwright-mcp/
+rt*.json
+rw_check.json
+baseline*.json
+
+node_modules/
+.DS_Store

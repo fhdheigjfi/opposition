@@ -1,0 +1,10 @@
+{
+  "saving": { "id": "saving", "chip": "年轻人该先攒钱再消费" },
+  "zaoba": { "id": "zaoba", "chip": "大学应该取消早八" },
+  "remote": { "id": "remote", "chip": "远程办公比坐班效率更高" },
+  "shortvideo": { "id": "shortvideo", "chip": "短视频正在摧毁深度思考能力" },
+  "track": { "id": "track", "chip": "人生是轨道不是旷野" },
+  "socialmedia": { "id": "socialmedia", "chip": "未成年刷社交媒体" },
+  "caili": { "id": "caili", "chip": "天价彩礼是剥削女性" },
+  "catdog": { "id": "catdog", "chip": "人更喜欢猫不是狗" }
+}
